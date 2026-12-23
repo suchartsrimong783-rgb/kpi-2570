@@ -56,6 +56,16 @@ h2{font-size:1.05rem;margin:28px 0 10px}
 .badge{display:inline-block;font-size:.78rem;font-weight:500;padding:2px 9px;border-radius:20px;color:#fff}
 .badge.c-watch{color:#2b2000}
 .right{text-align:right;display:grid;gap:6px;justify-items:end}
+.period{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.period label{font-size:.88rem;color:var(--mute);display:flex;gap:8px;align-items:center}
+.period select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+.qtabs{display:flex;gap:6px;flex-wrap:wrap}
+.qb{font:inherit;font-size:.88rem;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+.qb[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.plabel{width:100%;margin:0;font-size:.82rem;color:var(--mute)}
+.qd{display:flex;gap:4px;margin-top:6px}
+.q{width:20px;height:20px;border-radius:4px;font-size:.7rem;display:grid;place-items:center;color:#fff}
+.q.c-watch{color:#2b2000}
 .empty{padding:28px;text-align:center;color:var(--mute)}
 .note{font-size:.8rem;color:var(--mute);margin-top:18px}
 @media(max-width:760px){.k{grid-template-columns:1fr 1fr}.k>:nth-child(2){grid-column:1/-1;order:-1}.right{justify-items:start;text-align:left}.st{grid-template-columns:1fr 60px}.st .seg{grid-column:1/-1;grid-row:2}}
@@ -68,6 +78,11 @@ h2{font-size:1.05rem;margin:28px 0 10px}
  <div><h1>KPI สาธารณสุข จังหวัดชัยภูมิ ปีงบประมาณ 2570</h1><p class="sub" id="src">กำลังโหลดข้อมูล…</p></div>
  <a class="btn" id="formBtn" target="_blank" rel="noopener">กรอกผลงาน KPI</a>
 </header>
+<div class="period">
+ <label>ปีงบประมาณ <select id="py" aria-label="ปีงบประมาณ"></select></label>
+ <div class="qtabs" id="pq" role="group" aria-label="ไตรมาส"></div>
+ <p class="plabel" id="pl"></p>
+</div>
 
 <section class="panel overall" aria-label="ภาพรวม">
  <div class="big"><b id="tot">0</b><span>ตัวชี้วัดทั้งหมด</span></div>
@@ -86,32 +101,38 @@ h2{font-size:1.05rem;margin:28px 0 10px}
 </div>
 <p class="count" id="cnt"></p>
 <section class="panel" id="list" style="padding:0"></section>
-<p class="note">เกณฑ์สถานะเมื่อมีการรายงานผ่านฟอร์ม: ร้อยละความสำเร็จ ≥ <span id="tp"></span> = ผ่านเกณฑ์, ≥ <span id="tw"></span> = เฝ้าระวัง, ต่ำกว่านั้น = ต้องเร่งแก้ไข (ปรับได้ที่ CONFIG)</p>
+<p class="note">เกณฑ์สถานะเมื่อมีการรายงานผ่านฟอร์ม: ร้อยละความสำเร็จ ≥ <span id="tp"></span> = ผ่านเกณฑ์, ≥ <span id="tw"></span> = เฝ้าระวัง, ต่ำกว่านั้น = ต้องเร่งแก้ไข (ปรับได้ที่ CONFIG) · ช่องเลข 1–4 ใต้แถบร้อยละคือสถานะรายไตรมาส (ไตรมาส 1 = ต.ค.–ธ.ค.)</p>
 </div>
 
 <script>
 /* ===== ตั้งค่า (แก้เฉพาะส่วนนี้) ===== */
 const CONFIG = {
-  SHEET_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSX6s19lDwddxbLyLW-rmf4jtSh-qU3VakoY1XFbDS9lfB-U8zo2SkrvlEZwYX0vkETHZKxXVoJDKen/pub?gid=84062935&single=true&output=csv",   // ลิงก์ CSV ของแท็บ "การตอบแบบฟอร์ม" ที่เผยแพร่เป็นเว็บ (File > Share > Publish to web > CSV)
-  FORM_URL: "https://docs.google.com/forms/d/e/1FAIpQLScb_Rn3pP8--6LpZliPwl2Xgk60G3fGwQR1Fc009FSKrKiEpA/viewform",        // ลิงก์ฟอร์ม เช่น https://docs.google.com/forms/d/e/XXXX/viewform
-  ENTRY_KPI: "entry.1693881842",      // (ไม่บังคับ) entry.xxxxxxxx ของคำถามเลือก KPI เพื่อเติมคำตอบล่วงหน้าเมื่อกดปุ่ม "รายงานผล" ของแต่ละตัวชี้วัด
-  COL: {kpi:1, actual:2, ach:3, by:4, note:5},   // ลำดับคอลัมน์ในชีต (คอลัมน์ 0 = Timestamp)
+  SHEET_CSV_URL: "",   // ลิงก์ CSV ของแท็บ "การตอบแบบฟอร์ม 1" ที่เผยแพร่เป็นเว็บ
+  FORM_URL: "",        // ลิงก์ฟอร์ม (.../viewform)
+  ENTRY_KPI: "",       // (ไม่บังคับ) entry.xxxxxxxx ของคำถามเลือก KPI
+  COL: {kpi:1, actual:2, ach:3, by:4, note:5, year:-1, qtr:-1},  // ใช้สำรองเมื่อหาหัวคอลัมน์ไม่พบ
   PASS: 100, WATCH: 80,
   REFRESH_MIN: 5,
-  START_BLANK: true   // true = ล้างสถานะตั้งต้น ทุกตัวชี้วัดเป็น "รอข้อมูล" จนกว่าจะมีการรายงานผ่านฟอร์ม
+  BASE_YEAR: 2570,                 // ปีงบประมาณตั้งต้น (ข้อมูลจากไฟล์ KPI เดิมนับเป็นปีนี้)
+  YEARS: [2570, 2571, 2572],       // ปีที่ให้เลือกในหน้าจอ (ปีที่มีคนรายงานจะเพิ่มให้เอง)
+  START_BLANK: false   // true = ล้างสถานะตั้งต้น ทุกตัวชี้วัดเป็น "รอข้อมูล" จนกว่าจะมีการรายงาน
 };
 const STRATS = {"1": "Healthy Chaiyaphum — สร้างสุขภาพดีทุกช่วงวัย ลดป่วย ลดตาย ลดปัจจัยเสี่ยง", "2": "Accessible & Quality Healthcare — เข้าถึงง่าย ทั่วถึง เท่าเทียม คุณภาพและปลอดภัย", "3": "Service Excellence — ยกระดับศักยภาพบริการสุขภาพสู่ความเป็นเลิศ", "4": "Happy & High-Performance Workforce — บุคลากรเก่ง มีความสุข องค์กรสมรรถนะสูง", "5": "Partnership & Sustainable Smart Health — พัฒนาภาคี ขับเคลื่อนด้วยข้อมูลและนวัตกรรม"};
 const BASE = [{"id": "CPM2570-001", "name": "อัตราส่วนการตายมารดาไทยต่อการเกิดมีชีพแสนคน", "s": "1", "dept": "กลุ่มงานส่งเสริมสุขภาพ", "target": "ไม่เกิน 14 ต่อการเกิดมีชีพแสนคน", "ach": 100.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-002", "name": "อัตราตายทารกแรกเกิดอายุน้อยกว่าหรือเท่ากับ 28 วัน", "s": "1", "dept": "กลุ่มงานส่งเสริมสุขภาพ", "target": "น้อยกว่า 3.60 ต่อทารกเกิดมีชีพพันคน", "ach": 100.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-003", "name": "ร้อยละหญิงตั้งครรภ์ที่ใช้/เสพ สารเสพติดได้รับการบำบัดยาเสพติด", "s": "1", "dept": "กลุ่มงานควบคุมโรคไม่ติดต่อ", "target": "ร้อยละ 100", "ach": 100.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-004", "name": "ร้อยละของเด็กอายุ 0–5 ปี มีพัฒนาการสมวัย", "s": "1", "dept": "กลุ่มงานส่งเสริมสุขภาพ", "target": "ไม่น้อยกว่าร้อยละ 88", "ach": 100.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-005", "name": "ร้อยละเด็กอายุ 3–5 ปีในศูนย์พัฒนาเด็กเล็กมีความฉลาดทางอารมณ์ (EQ) ระดับปกติขึ้นไป", "s": "1", "dept": "กลุ่มงานส่งเสริมสุขภาพ", "target": "ไม่น้อยกว่าร้อยละ 92", "ach": 89.0, "status": "เฝ้าระวัง"}, {"id": "CPM2570-006", "name": "ร้อยละความครอบคลุมวัคซีนป้องกันหัด คางทูม หัดเยอรมัน เข็มที่ 2 (MMR2) ในเด็กอายุครบ 2 ปี ระดับจังหวัด", "s": "1", "dept": "กลุ่มงานควบคุมโรคติดต่อ", "target": "ไม่น้อยกว่าร้อยละ 95", "ach": 105.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-007", "name": "ร้อยละของกลุ่มวัยเรียนและวัยรุ่นที่ได้รับการคัดกรองบุหรี่ไฟฟ้า", "s": "1", "dept": "กลุ่มงานควบคุมโรคไม่ติดต่อ", "target": "ร้อยละ 100", "ach": 44.0, "status": "อยู่ระหว่างดำเนินการ"}, {"id": "CPM2570-008", "name": "ร้อยละของผู้ใช้บุหรี่ไฟฟ้าที่ได้รับคำปรึกษาและเข้าสู่ระบบบำบัดช่วยเลิก", "s": "1", "dept": "กลุ่มงานควบคุมโรคไม่ติดต่อ", "target": "ร้อยละ 90", "ach": 111.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-009", "name": "ร้อยละผู้ป่วยโรคเบาหวานที่ควบคุมได้", "s": "1", "dept": "กลุ่มงานควบคุมโรคไม่ติดต่อ", "target": "ไม่น้อยกว่าร้อยละ 40", "ach": 9.0, "status": "ต้องเร่งแก้ไข"}, {"id": "CPM2570-010", "name": "ร้อยละผู้ป่วยโรคความดันโลหิตสูงที่ควบคุมได้", "s": "1", "dept": "กลุ่มงานควบคุมโรคไม่ติดต่อ", "target": "ไม่น้อยกว่าร้อยละ 60", "ach": 76.0, "status": "ต่ำกว่าเป้าหมาย"}, {"id": "CPM2570-011", "name": "อัตราความรอบรู้ด้านสุขภาพของประชาชนอายุ 15 ปีขึ้นไป", "s": "1", "dept": "กลุ่มงานส่งเสริมสุขภาพ", "target": "มากกว่าหรือเท่ากับร้อยละ 92.51", "ach": 101.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-012", "name": "สัดส่วนของผู้ป่วยมะเร็งเต้านม ระยะที่ 0 ถึงระยะที่ 2", "s": "1", "dept": "กลุ่มงานควบคุมโรคไม่ติดต่อ", "target": "ไม่น้อยกว่าร้อยละ 55", "ach": 151.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-013", "name": "สัดส่วนการตรวจพบมะเร็งลำไส้ใหญ่และไส้ตรงระยะเริ่มแรก", "s": "1", "dept": "กลุ่มงานควบคุมโรคไม่ติดต่อ", "target": "ไม่น้อยกว่าร้อยละ 30", "ach": 117.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-014", "name": "ร้อยละของผู้สูงอายุที่มีความเสี่ยงจากการคัดกรองได้รับการดูแล", "s": "1", "dept": "กลุ่มงานส่งเสริมสุขภาพ", "target": "ร้อยละ 80", "ach": 103.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-015", "name": "ร้อยละผู้สูงอายุติดเตียงลดลง", "s": "1", "dept": "กลุ่มงานส่งเสริมสุขภาพ", "target": "ลดลง 25% จากปี 2569", "ach": 112.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-016", "name": "อัตราความครอบคลุมการขึ้นทะเบียนรักษาของผู้ป่วยวัณโรครายใหม่และกลับเป็นซ้ำ (TB Treatment Coverage)", "s": "1", "dept": "กลุ่มงานควบคุมโรคไม่ติดต่อ", "target": "ร้อยละ 100", "ach": 20.0, "status": "ต้องเร่งแก้ไข"}, {"id": "CPM2570-017", "name": "อัตราความสำเร็จของการรักษาผู้ป่วยวัณโรคปอดรายใหม่ (PA)", "s": "1", "dept": "กลุ่มงานควบคุมโรคไม่ติดต่อ", "target": "ร้อยละ 88", "ach": 114.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-018", "name": "ร้อยละผู้ติดเชื้อไวรัสตับอักเสบ บี ได้รับยารักษา", "s": "1", "dept": "กลุ่มงานควบคุมโรคติดต่อ", "target": "ร้อยละ 20", "ach": 350.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-019", "name": "ร้อยละผู้ติดเชื้อไวรัสตับอักเสบ ซี ได้รับยารักษา", "s": "1", "dept": "กลุ่มงานควบคุมโรคติดต่อ", "target": "ร้อยละ 80", "ach": 108.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-020", "name": "อัตราการฆ่าตัวตายสำเร็จ", "s": "1", "dept": "กลุ่มงานควบคุมโรคไม่ติดต่อ", "target": "ไม่เกิน 7.8 ต่อประชากรแสนคน", "ach": 100.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-021", "name": "อัตราตายผู้ป่วยติดเชื้อในกระแสเลือดแบบรุนแรงชนิด Community-acquired", "s": "1", "dept": "กลุ่มงานพัฒนาคุณภาพ", "target": "น้อยกว่าร้อยละ 24", "ach": 3750.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-022", "name": "อัตราการเสียชีวิตและบาดเจ็บ จากอุบัติเหตุทางถนนทุกกลุ่มวัยลดลง", "s": "1", "dept": "กลุ่มงานพัฒนาคุณภาพ", "target": "ลดลงเมื่อเทียบกับปี 2569", "ach": null, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-023", "name": "อัตราการเข้าถึงบริการสุขภาพช่องปากทุกกลุ่มวัย", "s": "2", "dept": "กลุ่มงานทันตสาธารณสุข", "target": "ไม่น้อยกว่าร้อยละ 35", "ach": 16.0, "status": "กำลังดำเนินการ"}, {"id": "CPM2570-024", "name": "ร้อยละผู้ป่วยจิตเวชที่มีความเสี่ยงสูงต่อการก่อความรุนแรงคงอยู่ในระบบการดูแล", "s": "2", "dept": "กลุ่มงานควบคุมโรคไม่ติดต่อ", "target": "ไม่น้อยกว่าร้อยละ 95", "ach": 103.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-025", "name": "ร้อยละการเข้ารับบริการสุขภาพปฐมภูมิของประชากรในพื้นที่รับผิดชอบ", "s": "2", "dept": "กลุ่มงานปฐมภูมิ", "target": "ร้อยละ 51", "ach": 116.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-026", "name": "ร้อยละการส่งต่อผู้ป่วยออกนอกเขตจังหวัดที่ลดลง", "s": "2", "dept": "กลุ่มงานพัฒนาคุณภาพ", "target": "การส่งต่อผู้ป่วยออกนอกเขตจังหวัดลดลงร้อยละ 10 / (กลุ่มโรคที่กำหนด) รพศ. และ รพท.", "ach": 112.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-027", "name": "ร้อยละผลลัพธ์สุขภาพของผู้ป่วยกลุ่มเป้าหมายที่ได้รับการดูแลโดยอาสาพยาบาลชุมชนผ่านเกณฑ์มาตรฐานตามที่", "s": "1", "dept": "กลุ่มงานปฐมภูมิ", "target": "ร้อยละ 90", "ach": 111.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-028", "name": "ร้อยละของผู้ป่วยวิกฤตเข้าถึงบริการการแพทย์ฉุกเฉิน", "s": "1", "dept": "กลุ่มงานพัฒนาคุณภาพ", "target": "ไม่น้อยกว่าร้อยละ 34", "ach": 206.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-029", "name": "อัตราตายของผู้ป่วยโรคหลอดเลือดสมอง (Stroke: I60–I64)", "s": "3", "dept": "กลุ่มงานควบคุมโรคไม่ติดต่อ", "target": "น้อยกว่าร้อยละ 7", "ach": 100.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-030", "name": "อัตราตายของผู้ป่วยโรคกล้ามเนื้อหัวใจตายเฉียบพลันชนิด STEMI", "s": "3", "dept": "กลุ่มงานควบคุมโรคไม่ติดต่อ", "target": "น้อยกว่าร้อยละ 8", "ach": 100.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-031", "name": "ลดระยะเวลารอคอยในโรงพยาบาล", "s": "3", "dept": "กลุ่มงานพัฒนาคุณภาพ", "target": "ไม่เกิน 120 นาที", "ach": 103.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-032", "name": "ร้อยละของโรงพยาบาลยกระดับสู่ Net-Zero Hospital (NZeH)", "s": "3", "dept": "กลุ่มงานอนามัยสิ่งแวดล้อม", "target": "ทุกรพ. เข้าร่วมร้อยละ 100 และผ่านมาตรฐานการรับรอง", "ach": 100.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-033", "name": "ร้อยละของโรงพยาบาลมีการเฝ้าระวังและตอบโต้ภาวะฉุกเฉินด้านโรคและภัยสุขภาพจากการประกอบอาชีพและ", "s": "3", "dept": "กลุ่มงานอนามัยสิ่งแวดล้อม", "target": "รพ.16 แห่ง และรายงาน DDS สำเร็จ 95%", "ach": null, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-034", "name": "ร้อยละของโรงพยาบาลในเขตสุขภาพผ่านเกณฑ์พัฒนาระบบห้องปฏิบัติการตรวจทางห้องปฏิบัติการอย่างสมเหตุผล (RLU Hospital Plus)", "s": "3", "dept": "กลุ่มงานพัฒนาคุณภาพ", "target": "ตามค่าเป้าหมายที่กระทรวงกำหนด", "ach": null, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-035", "name": "ดัชนีความสุขของบุคลากรมากกว่า 4.00 ทุกมิติ", "s": "4", "dept": "กลุ่มงานบริหารทรัพยากรบุคคล", "target": "มากกว่า 4.00 ทุกมิติ", "ach": 108.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-036", "name": "ร้อยละส่วนราชการออกคำสั่งเลื่อนเงินเดือนภายใน 2 เดือน", "s": "4", "dept": "กลุ่มงานบริหารทรัพยากรบุคคล", "target": "ร้อยละ 100", "ach": null, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-037", "name": "ร้อยละหน่วยบริการไม่ค้างจ่ายค่าตอบแทน ฉ.11 และ ฉ.12 เกิน 6 เดือน", "s": "4", "dept": "กลุ่มงานบริหารทั่วไป", "target": "ร้อยละ 100", "ach": null, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-038", "name": "สัดส่วนการกระจายแพทย์ในโรงพยาบาลชุมชน", "s": "4", "dept": "กลุ่มงานบริหารทรัพยากรบุคคล", "target": "ไม่น้อยกว่าร้อยละ 80 ของ รพช.", "ach": null, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-039", "name": "ร้อยละของหน่วยบริการที่สถานะทางการเงินไม่อยู่ในระดับความเสี่ยงสูง (ระดับ 5 ขึ้นไป)", "s": "4", "dept": "กลุ่มงานประกันสุขภาพ", "target": "ร้อยละ 100", "ach": null, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-040", "name": "ร้อยละของคณะกรรมการพัฒนาคุณภาพชีวิตระดับอำเภอ ผ่านเกณฑ์ UCCARE และมีนวัตกรรมสุขภาพชุมชนอย่างน้อยอำเภอละ 1 เรื่อง", "s": "5", "dept": "กลุ่มงานปฐมภูมิ", "target": "ร้อยละ 100", "ach": 100.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-041", "name": "ร้อยละของโรงพยาบาลในจังหวัดชัยภูมิที่ผ่านเกณฑ์ความมั่นคงปลอดภัยไซเบอร์ตามประเภทโรงพยาบาล", "s": "5", "dept": "กลุ่มงานสุขภาพดิจิตอล", "target": "ร้อยละ 100", "ach": 100.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-042", "name": "รายได้จากบริการแพทย์แผนไทย มูลค่าการใช้ยาสมุนไพรในหน่วยบริการสุขภาพ", "s": "5", "dept": "กลุ่มงานแพทย์แผนไทยฯ และกลุ่มงานคุ้มครองผู้", "target": "เพิ่มขึ้นจากปีงบประมาณก่อนหน้า ร้อยละ 5", "ach": 231.0, "status": "ผ่านเกณฑ์"}, {"id": "CPM2570-043", "name": "รายได้จากผลิตภัณฑ์สุขภาพที่ได้รับการส่งเสริมและอนุญาต", "s": "5", "dept": "กลุ่มงานคุ้มครองผู้บริโภค", "target": "เพิ่มขึ้นจากปีงบประมาณก่อนหน้า", "ach": null, "status": "รอข้อมูล"}];
 /* ===================================== */
 
 const GROUPS = {pass:"ผ่านเกณฑ์", watch:"เฝ้าระวัง / กำลังดำเนินการ", bad:"ต้องเร่งแก้ไข", wait:"รอข้อมูล"};
+const QM = {1:"ต.ค.–ธ.ค.", 2:"ม.ค.–มี.ค.", 3:"เม.ย.–มิ.ย.", 4:"ก.ค.–ก.ย."};
+const KEYS = {kpi:["เลือก KPI","KPI"], actual:["ผลงาน"], ach:["ร้อยละ"], by:["ผู้รายงาน"], note:["หมายเหตุ"], year:["ปีงบ"], qtr:["ไตรมาส"]};
 const baseRows = () => CONFIG.START_BLANK ? BASE.map(k => ({...k, ach:null, status:"รอข้อมูล"})) : BASE;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const grp = s => /ผ่าน/.test(s) ? "pass" : /ต้องเร่ง/.test(s) ? "bad" : /รอข้อมูล/.test(s) ? "wait" : "watch";
 const fromAch = a => a >= CONFIG.PASS ? "pass" : a >= CONFIG.WATCH ? "watch" : "bad";
 
-let rows = [], filt = {q:"", dept:"", stat:"", st:""};
+let rows = [], recs = [], srcMsg = "", updated = "";
+let filt = {q:"", dept:"", stat:"", st:""};
+let per = {year: CONFIG.BASE_YEAR, q: "all"};
 
 function parseCSV(t){
   const out=[]; let r=[], f="", q=false;
@@ -127,41 +148,59 @@ function parseCSV(t){
   return out;
 }
 
-function merge(resp){
-  const latest = {};
-  resp.slice(1).forEach(r => {
-    const m = (r[CONFIG.COL.kpi]||"").match(/CPM\d+-\d+/);
-    if(m) latest[m[0]] = r;
+function parseRecs(t){
+  const h = t[0].map(s => s.trim()), m = {};
+  for(const f in KEYS){ const i = h.findIndex(x => KEYS[f].some(k => x.includes(k))); m[f] = i >= 0 ? i : CONFIG.COL[f]; }
+  return t.slice(1).map(r => {
+    const id = ((r[m.kpi]||"").match(/CPM\d+-\d+/)||[])[0];
+    if(!id) return null;
+    const a = parseFloat(String(r[m.ach]||"").replace(/[^\d.\-]/g,""));
+    return {id, actual:r[m.actual]||"", ach:isNaN(a)?null:a, by:r[m.by]||"", remark:r[m.note]||"", when:r[0]||"",
+      year: parseInt((String(r[m.year]||"").match(/\d{4}/)||[])[0]) || CONFIG.BASE_YEAR,
+      q: parseInt((String(r[m.qtr]||"").match(/[1-4]/)||[])[0]) || 0};
+  }).filter(Boolean);
+}
+
+function pick(id){
+  let b = null;
+  recs.forEach(r => {
+    if(r.id !== id || r.year !== per.year) return;
+    if(per.q === "all"){ if(!b || r.q >= b.q) b = r; } else if(r.q === per.q) b = r;
   });
-  return baseRows().map(k => {
-    const r = latest[k.id], o = {...k, group: grp(k.status)};
+  return b;
+}
+function qStat(id, q){
+  let b = null;
+  recs.forEach(r => { if(r.id === id && r.year === per.year && r.q === q) b = r; });
+  return b ? (b.ach != null ? fromAch(b.ach) : "wait") : "wait";
+}
+
+function compute(){
+  const showBase = per.year === CONFIG.BASE_YEAR && per.q === "all";
+  rows = baseRows().map(k => {
+    const r = pick(k.id), o = {...k, group: grp(k.status), qs: [1,2,3,4].map(q => qStat(k.id, q))};
+    if(!r && !showBase){ o.ach = null; o.status = "รอข้อมูล"; o.group = "wait"; }
     if(r){
-      const a = parseFloat(String(r[CONFIG.COL.ach]).replace(/[^\d.\-]/g,""));
-      o.reported = true;
-      o.actual = r[CONFIG.COL.actual] || "";
-      o.by = r[CONFIG.COL.by] || "";
-      o.when = r[0] || "";
-      o.remark = r[CONFIG.COL.note] || "";
-      if(!isNaN(a)){ o.ach = a; o.group = fromAch(a); o.status = GROUPS[o.group]; }
+      Object.assign(o, {reported:true, actual:r.actual, by:r.by, remark:r.remark, when:r.when, rq:r.q});
+      if(r.ach != null){ o.ach = r.ach; o.group = fromAch(r.ach); o.status = GROUPS[o.group]; }
     }
     return o;
   });
 }
 
 async function load(){
-  let resp = null, msg;
+  recs = []; srcMsg = "";
   if(CONFIG.SHEET_CSV_URL){
     try{
       const res = await fetch(CONFIG.SHEET_CSV_URL + (CONFIG.SHEET_CSV_URL.includes("?")?"&":"?") + "t=" + Date.now());
       if(!res.ok) throw new Error(res.status);
-      resp = parseCSV(await res.text());
-    }catch(e){ msg = "เชื่อมต่อ Google Sheet ไม่สำเร็จ ตรวจสอบว่าเผยแพร่เป็นเว็บแบบ CSV แล้ว — แสดงข้อมูลตั้งต้นจากไฟล์แทน"; }
-  } else msg = "แสดงข้อมูลตั้งต้นจากไฟล์ KPI (ยังไม่ได้เชื่อม Google Sheet)";
-  rows = resp ? merge(resp) : baseRows().map(k => ({...k, group: grp(k.status)}));
-  const n = rows.filter(r => r.reported).length;
-  $("src").textContent = msg || `เชื่อมกับ Google Sheet แล้ว · มีผลงานที่รายงานผ่านฟอร์ม ${n} ตัวชี้วัด · อัปเดต ${new Date().toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"})} น.`;
-  render();
+      recs = parseRecs(parseCSV(await res.text()));
+    }catch(e){ srcMsg = "เชื่อมต่อ Google Sheet ไม่สำเร็จ ตรวจสอบว่าเผยแพร่เป็นเว็บแบบ CSV แล้ว — แสดงข้อมูลตั้งต้นจากไฟล์แทน"; }
+  } else srcMsg = "แสดงข้อมูลตั้งต้นจากไฟล์ KPI (ยังไม่ได้เชื่อม Google Sheet)";
+  updated = new Date().toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"});
+  refresh();
 }
+function refresh(){ compute(); render(); }
 
 function segBar(list, thin){
   const t = list.length || 1;
@@ -177,14 +216,25 @@ function formLink(k){
   return CONFIG.FORM_URL + (CONFIG.FORM_URL.includes("?")?"&":"?") + "usp=pp_url&" + CONFIG.ENTRY_KPI + "=" + encodeURIComponent(k.id + " | " + k.name);
 }
 
+function renderPeriod(){
+  const ys = [...new Set([...CONFIG.YEARS, CONFIG.BASE_YEAR, ...recs.map(r => r.year)])].sort((a,b) => b - a);
+  $("py").innerHTML = ys.map(y => `<option ${y===per.year?"selected":""}>${y}</option>`).join("");
+  $("pq").innerHTML = [["all","ทั้งปี (ผลล่าสุด)"],[1,"ไตรมาส 1"],[2,"ไตรมาส 2"],[3,"ไตรมาส 3"],[4,"ไตรมาส 4"]]
+    .map(([v,t]) => `<button class="qb" data-q="${v}" aria-pressed="${per.q===v}" title="${QM[v]||"ผลล่าสุดของทุกไตรมาสในปีนี้"}">${t}</button>`).join("");
+  $("pl").textContent = `กำลังแสดง: ปีงบประมาณ ${per.year} · ` + (per.q === "all" ? "ผลล่าสุดของทั้งปี" : `ไตรมาส ${per.q} (${QM[per.q]})`);
+}
+
 function render(){
+  renderPeriod();
+  const n = rows.filter(r => r.reported).length;
+  $("src").textContent = srcMsg || `เชื่อมกับ Google Sheet แล้ว · ช่วงที่เลือกมีผลงานที่รายงาน ${n} ตัวชี้วัด · อัปเดต ${updated} น.`;
   $("tot").textContent = rows.length;
   $("bar").outerHTML = segBar(rows).replace('class="seg ', 'id="bar" class="seg ');
   $("legend").innerHTML = Object.keys(GROUPS).map(g =>
     `<li><button data-g="${g}"><span class="dot c-${g}"></span>${GROUPS[g]} <b>${rows.filter(r=>r.group===g).length}</b></button></li>`).join("");
-  $("strats").innerHTML = Object.keys(STRATS).map(n => {
-    const l = rows.filter(r => r.s == n), p = l.filter(r => r.group === "pass").length;
-    return `<button class="st ${filt.st==n?"on":""}" data-s="${n}"><span>ยุทธศาสตร์ที่ ${n}<small>${esc(STRATS[n])}</small></span>${segBar(l,true)}<span class="n">ผ่าน ${p}/${l.length}</span></button>`;
+  $("strats").innerHTML = Object.keys(STRATS).map(s => {
+    const l = rows.filter(r => r.s == s), p = l.filter(r => r.group === "pass").length;
+    return `<button class="st ${filt.st==s?"on":""}" data-s="${s}"><span>ยุทธศาสตร์ที่ ${s}<small>${esc(STRATS[s])}</small></span>${segBar(l,true)}<span class="n">ผ่าน ${p}/${l.length}</span></button>`;
   }).join("");
   const depts = [...new Set(rows.map(r => r.dept))].sort();
   if(!$("dept").options.length) $("dept").innerHTML = `<option value="">ทุกกลุ่มงาน</option>` + depts.map(d => `<option>${esc(d)}</option>`).join("");
@@ -205,8 +255,9 @@ function list(){
     return `<article class="k">
       <div class="id">${esc(k.id)}</div>
       <div><div class="nm">${esc(k.name)}</div><div class="meta">${esc(k.dept)} · เป้าหมาย: ${esc(k.target)}</div>
-        ${k.reported ? `<div class="meta">ล่าสุด: ${esc(k.actual)}${k.by?` โดย ${esc(k.by)}`:""}${k.when?` (${esc(k.when)})`:""}${k.remark?` — ${esc(k.remark)}`:""}</div>`:""}</div>
-      <div><span class="pct">${has ? k.ach + "%" : "—"}</span><div class="track"><i class="c-${k.group}" style="width:${w}%"></i></div></div>
+        ${k.reported ? `<div class="meta">ล่าสุด: ${esc(k.actual)}${k.rq?` (ไตรมาส ${k.rq})`:""}${k.by?` โดย ${esc(k.by)}`:""}${k.when?` · ${esc(k.when)}`:""}${k.remark?` — ${esc(k.remark)}`:""}</div>`:""}</div>
+      <div><span class="pct">${has ? k.ach + "%" : "—"}</span><div class="track"><i class="c-${k.group}" style="width:${w}%"></i></div>
+        <div class="qd">${k.qs.map((g,i) => `<span class="q c-${g}" title="ไตรมาส ${i+1} (${QM[i+1]}): ${GROUPS[g]}">${i+1}</span>`).join("")}</div></div>
       <div class="right"><span class="badge c-${k.group}">${esc(k.status)}</span>${CONFIG.FORM_URL?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(formLink(k))}">รายงานผล</a>`:""}</div>
     </article>`;
   }).join("") : `<div class="empty">ไม่พบตัวชี้วัดตามเงื่อนไข ลองล้างตัวกรองหรือเปลี่ยนคำค้นหา</div>`;
@@ -215,10 +266,12 @@ function list(){
 $("q").oninput = e => { filt.q = e.target.value; list(); };
 $("dept").onchange = e => { filt.dept = e.target.value; list(); };
 $("stat").onchange = e => { filt.stat = e.target.value; list(); };
+$("py").onchange = e => { per.year = +e.target.value; refresh(); };
 document.addEventListener("click", e => {
-  const s = e.target.closest("[data-s]"), g = e.target.closest("[data-g]");
+  const s = e.target.closest("[data-s]"), g = e.target.closest("[data-g]"), p = e.target.closest("[data-q]");
   if(s){ filt.st = filt.st == s.dataset.s ? "" : s.dataset.s; render(); }
   if(g){ filt.stat = filt.stat === g.dataset.g ? "" : g.dataset.g; $("stat").value = filt.stat; list(); }
+  if(p){ per.q = p.dataset.q === "all" ? "all" : +p.dataset.q; refresh(); }
 });
 load();
 if(CONFIG.SHEET_CSV_URL) setInterval(load, CONFIG.REFRESH_MIN * 60000);
