@@ -66,6 +66,16 @@ h2{font-size:1.05rem;margin:28px 0 10px}
 .qd{display:flex;gap:4px;margin-top:6px}
 .q{width:20px;height:20px;border-radius:4px;font-size:.7rem;display:grid;place-items:center;color:#fff}
 .q.c-watch{color:#2b2000}
+dialog{border:1px solid var(--line);border-radius:8px;padding:0;background:var(--card);color:var(--ink);width:min(920px,94vw);max-height:88vh;font:inherit}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:16px 18px;border-bottom:1px solid var(--line)}
+.dh h3{margin:0;font-size:1.05rem;line-height:1.4}
+#db{padding:8px 18px 4px}.df{padding:10px 18px 16px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500;white-space:nowrap}
+.tag{font-size:.7rem;color:var(--brand);border:1px solid var(--brand);border-radius:10px;padding:0 6px;margin-left:4px;white-space:nowrap}
 .empty{padding:28px;text-align:center;color:var(--mute)}
 .note{font-size:.8rem;color:var(--mute);margin-top:18px}
 @media(max-width:760px){.k{grid-template-columns:1fr 1fr}.k>:nth-child(2){grid-column:1/-1;order:-1}.right{justify-items:start;text-align:left}.st{grid-template-columns:1fr 60px}.st .seg{grid-column:1/-1;grid-row:2}}
@@ -75,7 +85,7 @@ h2{font-size:1.05rem;margin:28px 0 10px}
 <body>
 <div class="wrap">
 <header class="top">
- <div><h1>KPI สาธารณสุข จังหวัดชัยภูมิ ปีงบประมาณ 2570</h1><p class="sub" id="src">กำลังโหลดข้อมูล…</p></div>
+ <div><h1>KPI สาธารณสุข โรงพยาบาลเทพสถิต จังหวัดชัยภูมิ</h1><p class="sub" id="src">กำลังโหลดข้อมูล…</p></div>
  <a class="btn" id="formBtn" target="_blank" rel="noopener">กรอกผลงาน KPI</a>
 </header>
 <div class="period">
@@ -104,10 +114,15 @@ h2{font-size:1.05rem;margin:28px 0 10px}
 <p class="note">ร้อยละในแต่ละแถวคำนวณอัตโนมัติจากผลงานเทียบข้อความเป้าหมาย (เป้าหมายที่เทียบกับปีก่อนจะแสดงเฉพาะค่าผลงาน) เกณฑ์สถานะ: ร้อยละความสำเร็จ ≥ <span id="tp"></span> = ผ่านเกณฑ์, ≥ <span id="tw"></span> = เฝ้าระวัง, ต่ำกว่านั้น = ต้องเร่งแก้ไข (ปรับได้ที่ CONFIG) · ช่องเลข 1–4 ใต้แถบร้อยละคือสถานะรายไตรมาส (ไตรมาส 1 = ต.ค.–ธ.ค.)</p>
 </div>
 
+<dialog id="dlg" aria-labelledby="dt">
+ <div class="dh"><div><h3 id="dt"></h3><p class="sub" id="dm"></p></div><button class="btn sm" id="dx">ปิด</button></div>
+ <div id="db"></div><div class="df" id="dform"></div>
+</dialog>
 <script>
 /* ===== ตั้งค่า (แก้เฉพาะส่วนนี้) ===== */
 const CONFIG = {
-  SHEET_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSX6s19lDwddxbLyLW-rmf4jtSh-qU3VakoY1XFbDS9lfB-U8zo2SkrvlEZwYX0vkETHZKxXVoJDKen/pub?gid=84062935&single=true&output=csv",   // ลิงก์ CSV ของแท็บ "การตอบแบบฟอร์ม 1" ที่เผยแพร่เป็นเว็บ
+   SHEET_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSX6s19lDwddxbLyLW-rmf4jtSh-qU3VakoY1XFbDS9lfB-U8zo2SkrvlEZwYX0vkETHZKxXVoJDKen/pub?gid=84062935&single=true&output=csv",   // ลิงก์ CSV ของแท็บ "การตอบแบบฟอร์ม 1" ที่เผยแพร่เป็นเว็บ
+  MASTER_CSV_URL: "",  // (ไม่บังคับ) ลิงก์ CSV ของแท็บ KPI_Master ถ้าต้องการกรอกผลรายไตรมาสในชีตโดยตรง
   FORM_URL: "https://docs.google.com/forms/d/e/1FAIpQLScb_Rn3pP8--6LpZliPwl2Xgk60G3fGwQR1Fc009FSKrKiEpA/viewform",        // ลิงก์ฟอร์ม (.../viewform)
   ENTRY_KPI: "entry.1693881842",       // (ไม่บังคับ) entry.xxxxxxxx ของคำถามเลือก KPI
   COL: {kpi:1, actual:2, ach:3, by:4, note:5, year:-1, qtr:-1},  // ใช้สำรองเมื่อหาหัวคอลัมน์ไม่พบ
@@ -289,9 +304,24 @@ function list(){
         ${k.reported ? `<div class="meta">ล่าสุด: ${esc(k.actual)}${k.rq?` (ไตรมาส ${k.rq})`:""}${k.by?` โดย ${esc(k.by)}`:""}${k.when?` · ${esc(k.when)}`:""}${k.remark?` — ${esc(k.remark)}`:""}</div>`:""}</div>
       <div><span class="pct">${has ? k.ach + "%" : "—"}</span><div class="track"><i class="c-${k.group}" style="width:${w}%"></i></div>
         <div class="qd">${k.qs.map((g,i) => `<span class="q c-${g}" title="ไตรมาส ${i+1} (${QM[i+1]}): ${GROUPS[g]}">${i+1}</span>`).join("")}</div></div>
-      <div class="right"><span class="badge c-${k.group}">${esc(k.status)}</span>${CONFIG.FORM_URL?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(formLink(k))}">รายงานผล</a>`:""}</div>
+      <div class="right"><span class="badge c-${k.group}">${esc(k.status)}</span><button class="btn sm" data-d="${esc(k.id)}">ดูผลที่ลงไว้ (${recs.filter(r => r.id === k.id).length})</button>${CONFIG.FORM_URL?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(formLink(k))}">รายงานผล</a>`:""}</div>
     </article>`;
   }).join("") : `<div class="empty">ไม่พบตัวชี้วัดตามเงื่อนไข ลองล้างตัวกรองหรือเปลี่ยนคำค้นหา</div>`;
+}
+
+function openDetail(id){
+  const k = rows.find(r => r.id === id); if(!k) return;
+  const cur = pick(id);
+  const L = recs.map((r,i) => ({r,i})).filter(x => x.r.id === id)
+    .sort((a,b) => b.r.year - a.r.year || b.r.q - a.r.q || b.i - a.i).map(x => x.r);
+  const st = r => r.ach != null ? GROUPS[fromAch(r.ach)] : (r.status || "รายงานแล้ว · ยังไม่ประเมิน");
+  $("dt").textContent = k.id + " · " + k.name;
+  $("dm").textContent = `${k.dept} · เป้าหมาย: ${k.target}`;
+  $("db").innerHTML = L.length ? `<div class="tw"><table><thead><tr><th>ช่วงเวลา</th><th>ผลงาน</th><th>% เทียบเป้า</th><th>สถานะ</th><th>ผู้รายงาน</th><th>วันที่ลง</th><th>หมายเหตุ</th></tr></thead><tbody>` +
+    L.map(r => `<tr><td>${r.year} · ${r.q ? "ไตรมาส " + r.q : "ไม่ระบุไตรมาส"}${r === cur ? ' <span class="tag">แสดงบนหน้าหลัก</span>' : ""}</td><td>${esc(r.actual)}</td><td>${r.ach != null ? r.ach + "%" : "—"}</td><td><span class="badge c-${grp(st(r))}">${esc(st(r))}</span></td><td>${esc(r.by)}</td><td>${esc(r.when)}</td><td>${esc(r.remark)}</td></tr>`).join("") +
+    `</tbody></table></div>` : `<div class="empty">ยังไม่มีผลที่ลงไว้สำหรับตัวชี้วัดนี้</div>`;
+  $("dform").innerHTML = CONFIG.FORM_URL ? `<a class="btn" target="_blank" rel="noopener" href="${esc(formLink(k))}">รายงานผลตัวชี้วัดนี้</a>` : "";
+  $("dlg").showModal();
 }
 
 $("q").oninput = e => { filt.q = e.target.value; list(); };
@@ -299,11 +329,14 @@ $("dept").onchange = e => { filt.dept = e.target.value; list(); };
 $("stat").onchange = e => { filt.stat = e.target.value; list(); };
 $("py").onchange = e => { per.year = +e.target.value; refresh(); };
 document.addEventListener("click", e => {
-  const s = e.target.closest("[data-s]"), g = e.target.closest("[data-g]"), p = e.target.closest("[data-q]");
+  const s = e.target.closest("[data-s]"), g = e.target.closest("[data-g]"), p = e.target.closest("[data-q]"), d = e.target.closest("[data-d]");
   if(s){ filt.st = filt.st == s.dataset.s ? "" : s.dataset.s; render(); }
   if(g){ filt.stat = filt.stat === g.dataset.g ? "" : g.dataset.g; $("stat").value = filt.stat; list(); }
   if(p){ per.q = p.dataset.q === "all" ? "all" : +p.dataset.q; refresh(); }
+  if(d) openDetail(d.dataset.d);
 });
+$("dx").onclick = () => $("dlg").close();
+$("dlg").onclick = e => { if(e.target === $("dlg")) $("dlg").close(); };
 useMaster(SEED); refresh(); load();
 if(CONFIG.SHEET_CSV_URL || CONFIG.MASTER_CSV_URL) setInterval(load, CONFIG.REFRESH_MIN * 60000);
 </script>
